@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meu Caderno de Contas</title>
+<style>
+  :root{
+    --bg: #F7F4EC;
+    --card: #FFFFFF;
+    --ink: #2B3A3A;
+    --ink-soft: #5E6E6D;
+    --line: #E2DCC9;
+    --green: #2F7A5C;
+    --green-bg: #E4F2EA;
+    --amber: #B5762A;
+    --amber-bg: #FBEEDD;
+    --red: #B23A3A;
+    --red-bg: #FBE6E6;
+    --accent: #2F7A5C;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 18px;
+    min-height:100vh;
+    padding-bottom: 100px;
+  }
+  header{ background: var(--card); border-bottom: 1px solid var(--line); padding: 20px 20px 16px; position: sticky; top:0; z-index:5; }
+  header h1{ margin:0; font-size: 24px; font-weight:700; }
+  header p{ margin: 4px 0 0; color: var(--ink-soft); font-size: 15px; }
+  main{ padding: 16px; max-width: 560px; margin: 0 auto; }
+
+  .resumo{ display:flex; gap:10px; margin-bottom:18px; }
+  .resumo .box{ flex:1; background: var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; text-align:center; }
+  .resumo .box .num{ font-size:22px; font-weight:700; }
+  .resumo .box .lbl{ font-size:13px; color: var(--ink-soft); margin-top:2px; }
+
+  .busca{ position:relative; margin-bottom:16px; }
+  .busca svg{ position:absolute; left:16px; top:50%; transform:translateY(-50%); width:20px; height:20px; stroke: var(--ink-soft); pointer-events:none; }
+  .busca input{ padding-left:48px; }
+  .busca .limpar{
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    background:none; border:none; font-size:22px; color: var(--ink-soft); padding:6px 10px; cursor:pointer; display:none;
+  }
+  .busca .limpar.mostrar{ display:block; }
+
+  .card{ background: var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px; cursor:pointer; }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .card-nome{ font-size:20px; font-weight:700; }
+  .card-tel{ font-size:14px; color: var(--ink-soft); margin-top:2px; }
+  .card-desc{ font-size:14px; color: var(--ink-soft); margin-top:4px; font-style:italic; }
+  .badge{ font-size:13px; font-weight:700; padding:5px 12px; border-radius:100px; white-space:nowrap; }
+  .badge.pendente{ background: var(--amber-bg); color: var(--amber); }
+  .badge.quitado{ background: var(--green-bg); color: var(--green); }
+  .badge.atrasado{ background: var(--red-bg); color: var(--red); }
+  .card-info{ display:flex; justify-content:space-between; margin-top:14px; font-size:15px; color: var(--ink-soft); }
+  .card-info b{ color: var(--ink); font-size:17px; }
+
+  .vazio{ text-align:center; padding: 60px 20px; color: var(--ink-soft); }
+  .vazio div{ font-size:48px; margin-bottom:10px; }
+
+  .fab{
+    position: fixed; right: 20px; bottom: 26px; width: 64px; height:64px; border-radius:50%;
+    background: var(--accent); color:white; font-size:34px; border:none; box-shadow: 0 6px 16px rgba(0,0,0,.2);
+    display:flex; align-items:center; justify-content:center; z-index: 10;
+  }
+  .fab:active{ transform: scale(0.95); }
+
+  .tela{ position: fixed; inset:0; background: var(--bg); z-index: 20; overflow-y:auto; display:none; }
+  .tela.aberta{ display:block; }
+  .tela-header{ background: var(--card); border-bottom:1px solid var(--line); padding: 18px 16px; display:flex; align-items:center; gap:12px; position:sticky; top:0; }
+  .voltar{ background:none; border:none; font-size:26px; color: var(--ink); cursor:pointer; padding:4px 8px; }
+  .tela-titulo{ font-size:20px; font-weight:700; }
+  .tela-corpo{ padding: 20px; max-width:560px; margin:0 auto; }
+
+  label{ display:block; font-size:15px; color: var(--ink-soft); margin: 18px 0 8px; font-weight:600; }
+  label:first-child{ margin-top:0; }
+  input, textarea{
+    width:100%; font-size:20px; padding:14px 16px; border-radius:12px;
+    border:1px solid var(--line); background: var(--card); color: var(--ink); font-family: inherit;
+  }
+  textarea{ font-size:17px; resize:vertical; min-height:70px; }
+  input:focus, textarea:focus{ outline:2px solid var(--accent); }
+
+  .btn{ width:100%; padding:18px; font-size:19px; font-weight:700; border-radius:14px; border:none; margin-top:24px; cursor:pointer; }
+  .btn-principal{ background: var(--accent); color:white; }
+  .btn-principal:active{ transform: scale(0.98); }
+  .btn-secundario{ background: var(--card); border:1px solid var(--line); color: var(--ink); }
+  .btn-perigo{ background: var(--red-bg); color: var(--red); }
+
+  .parcela{ background: var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .parcela.paga{ opacity:0.65; }
+  .parcela-info b{ font-size:17px; }
+  .parcela-info div{ font-size:14px; color: var(--ink-soft); margin-top:2px; }
+  .tag-atrasado{ color: var(--red); font-weight:700; }
+  .btn-pagar{ background: var(--green); color:white; border:none; padding:10px 16px; border-radius:10px; font-size:15px; font-weight:700; white-space:nowrap; }
+  .selo-pago{ color: var(--green); font-size:14px; font-weight:700; white-space:nowrap; }
+
+  .info-linha{ display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:16px; gap:12px; }
+  .info-linha span:first-child{ color: var(--ink-soft); flex-shrink:0; }
+  .info-linha b{ font-size:18px; text-align:right; }
+
+  #recibo-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:30; display:none; align-items:flex-end; justify-content:center; }
+  #recibo-overlay.aberto{ display:flex; }
+  .folha{ background:white; color:#222; width:100%; max-width:560px; border-radius:20px 20px 0 0; padding: 26px 22px 34px; font-family: 'Courier New', monospace; }
+  .folha h2{ text-align:center; font-size:20px; margin:0 0 4px; }
+  .folha .sub{ text-align:center; font-size:13px; color:#666; margin-bottom:18px; }
+  .folha .linha{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #ccc; font-size:15px; gap:10px; }
+  .folha .total{ font-size:18px; font-weight:700; margin-top:10px; }
+  .acoes-recibo{ display:flex; gap:10px; margin-top:20px; }
+  .acoes-recibo button{ flex:1; }
+
+  #texto-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:35; display:none; align-items:center; justify-content:center; padding:20px; }
+  #texto-overlay.aberto{ display:flex; }
+  .caixa-texto{ background:white; color:#222; width:100%; max-width:520px; border-radius:18px; padding:22px; }
+  .caixa-texto h3{ margin:0 0 12px; font-size:19px; }
+  .caixa-texto textarea{ width:100%; height:220px; font-family:'Courier New', monospace; font-size:14px; border:1px solid var(--line); border-radius:10px; padding:12px; color:#222; }
+
+  #confirm-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; display:none; align-items:center; justify-content:center; padding:20px; }
+  #confirm-overlay.aberto{ display:flex; }
+  .caixa-confirm{ background:white; color:#222; width:100%; max-width:420px; border-radius:18px; padding:24px; text-align:center; }
+  .caixa-confirm p{ font-size:18px; margin:0 0 20px; line-height:1.5; }
+  .caixa-confirm .linhas-btn{ display:flex; gap:12px; }
+  .caixa-confirm button{ flex:1; padding:16px; font-size:17px; font-weight:700; border-radius:12px; border:none; }
+  .btn-sim{ background: var(--accent); color:white; }
+  .btn-nao{ background: var(--red-bg); color: var(--red); }
+
+  #toast{
+    position:fixed; left:50%; bottom:110px; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color:white; padding:14px 20px; border-radius:12px; font-size:15px;
+    opacity:0; transition: opacity .25s, transform .25s; z-index:50; pointer-events:none; max-width:90%; text-align:center;
+  }
+  #toast.mostrar{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  /* documento da promissoria completa */
+  .doc-papel{
+    background:white; color:#222; border-radius:16px; padding:30px 24px; position:relative; overflow:hidden;
+    font-family: Georgia, 'Times New Roman', serif; margin: 0 0 20px;
+  }
+  .doc-marca-dagua{
+    position:absolute; top:50%; left:50%; transform: translate(-50%,-50%) rotate(-28deg);
+    font-size:38px; font-weight:700; color: rgba(0,0,0,0.055); white-space:nowrap; z-index:0;
+    pointer-events:none; letter-spacing:2px; font-family: Georgia, serif;
+  }
+  .doc-conteudo{ position:relative; z-index:1; }
+  .doc-titulo{ text-align:center; font-size:24px; font-weight:700; margin:0 0 3px; letter-spacing:1px; }
+  .doc-subtitulo{ text-align:center; font-size:13px; color:#888; margin-bottom:22px; font-family: -apple-system, sans-serif; }
+  .doc-secao{ margin-bottom:18px; }
+  .doc-secao-titulo{ font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:#999; font-family:-apple-system, sans-serif; margin-bottom:6px; font-weight:700; }
+  .doc-linha{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:16px; gap:10px; }
+  .doc-linha span:first-child{ color:#777; font-family:-apple-system, sans-serif; font-size:14px; }
+  .doc-tabela{ width:100%; border-collapse:collapse; margin-top:4px; font-size:14px; }
+  .doc-tabela th{ text-align:left; font-size:11px; text-transform:uppercase; color:#999; padding:7px 4px; border-bottom:2px solid #ddd; font-family:-apple-system, sans-serif; font-weight:700; }
+  .doc-tabela td{ padding:9px 4px; border-bottom:1px solid #eee; }
+  .doc-status-paga{ color: #2F7A5C; font-weight:700; font-family:-apple-system, sans-serif; font-size:13px; }
+  .doc-status-aberta{ color:#999; font-family:-apple-system, sans-serif; font-size:13px; }
+  .doc-status-atrasada{ color: #B23A3A; font-weight:700; font-family:-apple-system, sans-serif; font-size:13px; }
+  .doc-assinatura{ margin-top:40px; text-align:center; }
+  .doc-assinatura .linha-assinar{ border-top:1px solid #333; width:75%; margin:44px auto 8px; }
+  .doc-assinatura .legenda{ font-size:13px; color:#666; font-family:-apple-system, sans-serif; }
+  .doc-emitido{ text-align:center; font-size:12px; color:#aaa; margin-top:22px; font-family:-apple-system, sans-serif; }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #recibo-print, #recibo-print *, #promissoria-print, #promissoria-print *{ visibility:visible; }
+    #recibo-print{ position:absolute; top:0; left:0; width:100%; }
+    #promissoria-print{ position:absolute; top:0; left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Meu caderno de contas</h1>
+  <p>Recibos e promissórias, tudo num lugar só</p>
+</header>
+
+<main>
+  <div class="resumo">
+    <div class="box"><div class="num" id="resumo-pessoas">0</div><div class="lbl">pessoas</div></div>
+    <div class="box"><div class="num" id="resumo-pendente">R$ 0</div><div class="lbl">a receber</div></div>
+  </div>
+  <div class="busca">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+    <input type="text" id="campo-busca" placeholder="Buscar pelo nome" oninput="onBuscaMudou()">
+    <button class="limpar" id="botao-limpar-busca" onclick="limparBusca()" aria-label="limpar busca">×</button>
+  </div>
+  <div id="lista"></div>
+</main>
+
+<button class="fab" onclick="abrirTelaNovo()" aria-label="adicionar nova pessoa">+</button>
+
+<!-- TELA: novo cadastro -->
+<div class="tela" id="tela-novo">
+  <div class="tela-header">
+    <button class="voltar" onclick="fecharTela('tela-novo')">‹</button>
+    <div class="tela-titulo">Nova promissória</div>
+  </div>
+  <div class="tela-corpo">
+    <label>Nome de quem deve</label>
+    <input type="text" id="n-nome" placeholder="Ex: João da Silva">
+
+    <label>CPF (opcional)</label>
+    <input type="text" id="n-cpf" placeholder="000.000.000-00" inputmode="numeric">
+
+    <label>Telefone (opcional)</label>
+    <input type="tel" id="n-telefone" placeholder="Ex: (11) 99999-9999">
+
+    <label>O que foi vendido ou emprestado</label>
+    <textarea id="n-descricao" placeholder="Ex: 1 TV 32 polegadas, 2 ventiladores"></textarea>
+
+    <label>Valor total</label>
+    <input type="number" id="n-valor" placeholder="Ex: 500" inputmode="decimal">
+
+    <label>Em quantas parcelas</label>
+    <input type="number" id="n-parcelas" placeholder="Ex: 5" value="1" min="1">
+
+    <label>Data da primeira parcela</label>
+    <input type="date" id="n-data">
+
+    <button class="btn btn-principal" onclick="salvarNovo()">Salvar</button>
+  </div>
+</div>
+
+<!-- TELA: detalhe da pessoa -->
+<div class="tela" id="tela-detalhe">
+  <div class="tela-header">
+    <button class="voltar" onclick="fecharTela('tela-detalhe')">‹</button>
+    <div class="tela-titulo" id="d-nome">—</div>
+  </div>
+  <div class="tela-corpo">
+    <div class="info-linha" id="d-cpf-linha"><span>CPF</span><b id="d-cpf">—</b></div>
+    <div class="info-linha" id="d-desc-linha"><span>Produto</span><b id="d-desc">—</b></div>
+    <div class="info-linha"><span>Valor total</span><b id="d-total">—</b></div>
+    <div class="info-linha"><span>Já pago</span><b id="d-pago">—</b></div>
+    <div class="info-linha"><span>Falta pagar</span><b id="d-falta">—</b></div>
+
+    <div style="margin-top:22px; font-weight:700; font-size:17px;">Parcelas</div>
+    <div id="d-parcelas" style="margin-top:12px;"></div>
+
+    <button class="btn btn-secundario" onclick="abrirPromissoriaCompleta()">Ver promissória completa</button>
+    <button class="btn btn-perigo" onclick="excluirPessoa()">Excluir esta pessoa</button>
+  </div>
+</div>
+
+<!-- TELA: promissoria completa (documento p/ entregar) -->
+<div class="tela" id="tela-promissoria">
+  <div class="tela-header">
+    <button class="voltar" onclick="fecharTela('tela-promissoria')">‹</button>
+    <div class="tela-titulo">Promissória</div>
+  </div>
+  <div class="tela-corpo">
+    <div class="doc-papel" id="promissoria-print">
+      <div class="doc-marca-dagua">RAIMUNDO DO DÃO</div>
+      <div class="doc-conteudo">
+        <div class="doc-titulo">Promissória</div>
+        <div class="doc-subtitulo">Credor: Raimundo do Dão</div>
+
+        <div class="doc-secao">
+          <div class="doc-secao-titulo">Devedor</div>
+          <div class="doc-linha"><span>Nome</span><b id="p-nome">—</b></div>
+          <div class="doc-linha" id="p-cpf-linha"><span>CPF</span><b id="p-cpf">—</b></div>
+          <div class="doc-linha" id="p-tel-linha"><span>Telefone</span><b id="p-tel">—</b></div>
+        </div>
+
+        <div class="doc-secao" id="p-desc-secao">
+          <div class="doc-secao-titulo">Produto / motivo da dívida</div>
+          <div class="doc-linha"><span>Descrição</span><b id="p-desc">—</b></div>
+        </div>
+
+        <div class="doc-secao">
+          <div class="doc-secao-titulo">Valores</div>
+          <div class="doc-linha"><span>Valor total</span><b id="p-total">—</b></div>
+          <div class="doc-linha"><span>Quantidade de parcelas</span><b id="p-qtd">—</b></div>
+        </div>
+
+        <div class="doc-secao">
+          <div class="doc-secao-titulo">Parcelas</div>
+          <table class="doc-tabela">
+            <thead><tr><th>Nº</th><th>Valor</th><th>Vencimento</th><th>Situação</th></tr></thead>
+            <tbody id="p-parcelas-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="doc-assinatura">
+          <div class="linha-assinar"></div>
+          <div class="legenda">Assinatura do devedor</div>
+        </div>
+
+        <div class="doc-emitido" id="p-emitido">—</div>
+      </div>
+    </div>
+
+    <div class="acoes-recibo">
+      <button class="btn btn-secundario" style="margin-top:0;" onclick="imprimirPromissoria()">Imprimir</button>
+      <button class="btn btn-principal" style="margin-top:0;" onclick="compartilharPromissoria()">Compartilhar</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: recibo -->
+<div id="recibo-overlay">
+  <div class="folha" id="recibo-print">
+    <h2>Recibo de pagamento</h2>
+    <div class="sub" id="r-data-emissao">—</div>
+    <div class="linha"><span>Recebi de</span><b id="r-nome">—</b></div>
+    <div class="linha" id="r-desc-linha"><span>Produto</span><b id="r-desc">—</b></div>
+    <div class="linha"><span>Referente a</span><b id="r-parcela">—</b></div>
+    <div class="linha"><span>Data do pagamento</span><b id="r-data">—</b></div>
+    <div class="linha total"><span>Valor pago</span><b id="r-valor">—</b></div>
+    <div class="linha"><span>Parcelas restantes</span><b id="r-restantes">—</b></div>
+  </div>
+  <div class="tela-corpo" style="max-width:560px; margin:0 auto; padding: 0 22px 22px;">
+    <div class="acoes-recibo">
+      <button class="btn btn-secundario" style="margin-top:14px;" onclick="imprimirRecibo()">Imprimir</button>
+      <button class="btn btn-principal" style="margin-top:14px;" onclick="compartilharRecibo()">Compartilhar</button>
+    </div>
+    <button class="btn btn-secundario" onclick="fecharRecibo()">Fechar</button>
+  </div>
+</div>
+
+<!-- OVERLAY: texto (fallback para compartilhar) -->
+<div id="texto-overlay">
+  <div class="caixa-texto">
+    <h3 id="texto-titulo">Documento</h3>
+    <textarea id="texto-conteudo" readonly></textarea>
+    <div style="display:flex; gap:10px; margin-top:14px;">
+      <button class="btn btn-secundario" style="margin-top:0;" onclick="fecharTextoOverlay()">Fechar</button>
+      <button class="btn btn-principal" style="margin-top:0;" onclick="copiarTextoOverlay()">Copiar texto</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY: confirmação -->
+<div id="confirm-overlay">
+  <div class="caixa-confirm">
+    <p id="confirm-msg">Tem certeza?</p>
+    <div class="linhas-btn">
+      <button class="btn-nao" onclick="responderConfirm(false)">Não</button>
+      <button class="btn-sim" onclick="responderConfirm(true)">Sim</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CHAVE = 'caderno-contas-v1';
+const CREDOR = 'Raimundo do Dão';
+let dados = JSON.parse(localStorage.getItem(CHAVE) || '[]');
+let pessoaAtualId = null;
+let reciboAtual = null;
+let confirmCallback = null;
+let termoBusca = '';
+
+function normalizarTexto(txt){
+  return txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function onBuscaMudou(){
+  termoBusca = document.getElementById('campo-busca').value;
+  document.getElementById('botao-limpar-busca').classList.toggle('mostrar', termoBusca.length > 0);
+  renderLista();
+}
+function limparBusca(){
+  document.getElementById('campo-busca').value = '';
+  termoBusca = '';
+  document.getElementById('botao-limpar-busca').classList.remove('mostrar');
+  renderLista();
+}
+
+function salvar(){ localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+function moeda(v){ return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function dataBr(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function mostrarToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('mostrar');
+  setTimeout(()=> t.classList.remove('mostrar'), 2600);
+}
+
+function perguntarConfirmacao(mensagem, callback){
+  document.getElementById('confirm-msg').textContent = mensagem;
+  confirmCallback = callback;
+  document.getElementById('confirm-overlay').classList.add('aberto');
+}
+function responderConfirm(resposta){
+  document.getElementById('confirm-overlay').classList.remove('aberto');
+  if(confirmCallback) confirmCallback(resposta);
+  confirmCallback = null;
+}
+
+function mostrarTextoOverlay(titulo, texto){
+  document.getElementById('texto-titulo').textContent = titulo;
+  document.getElementById('texto-conteudo').value = texto;
+  document.getElementById('texto-overlay').classList.add('aberto');
+}
+function fecharTextoOverlay(){ document.getElementById('texto-overlay').classList.remove('aberto'); }
+function copiarTextoOverlay(){
+  const area = document.getElementById('texto-conteudo');
+  area.select();
+  area.setSelectionRange(0, 99999);
+  try{
+    document.execCommand('copy');
+    mostrarToast('Texto copiado! Agora é só colar no WhatsApp.');
+  }catch(e){
+    mostrarToast('Não consegui copiar automaticamente. Selecione o texto e copie manualmente.');
+  }
+}
+
+function compartilhar(titulo, texto){
+  if(navigator.share){
+    navigator.share({ title: titulo, text: texto }).catch(()=> mostrarTextoOverlay(titulo, texto));
+  } else {
+    mostrarTextoOverlay(titulo, texto);
+  }
+}
+
+function gerarParcelas(valorTotal, numParcelas, dataInicial){
+  const parcelas = [];
+  const valorBase = Math.floor((valorTotal/numParcelas)*100)/100;
+  let somaAcumulada = 0;
+  const [ano,mes,dia] = dataInicial.split('-').map(Number);
+  for(let i=0;i<numParcelas;i++){
+    let valor = valorBase;
+    if(i === numParcelas-1){ valor = Math.round((valorTotal - somaAcumulada)*100)/100; }
+    somaAcumulada += valorBase;
+    const dt = new Date(ano, mes-1+i, dia);
+    const iso = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    parcelas.push({ numero:i+1, valor, vencimento: iso, paga:false, dataPagamento:null });
+  }
+  return parcelas;
+}
+
+function renderLista(){
+  const lista = document.getElementById('lista');
+  lista.innerHTML = '';
+  document.getElementById('resumo-pessoas').textContent = dados.length;
+  let totalPendente = 0;
+
+  if(dados.length === 0){
+    lista.innerHTML = `<div class="vazio"><div>📋</div>Nenhuma promissória cadastrada ainda.<br>Toque no botão + para começar.</div>`;
+    document.getElementById('resumo-pendente').textContent = moeda(0);
+    return;
+  }
+
+  const filtro = normalizarTexto(termoBusca.trim());
+  const filtrados = dados.filter(p => !filtro || normalizarTexto(p.nome).includes(filtro));
+
+  if(filtrados.length === 0){
+    lista.innerHTML = `<div class="vazio"><div>🔍</div>Nenhum nome encontrado pra "${termoBusca}".</div>`;
+    dados.forEach(p=>{
+      const restantes = p.parcelas.filter(x=>!x.paga);
+      totalPendente += restantes.reduce((s,x)=>s+x.valor,0);
+    });
+    document.getElementById('resumo-pendente').textContent = moeda(totalPendente);
+    return;
+  }
+
+  filtrados.slice().sort((a,b)=> b.criadoEm - a.criadoEm).forEach(p=>{
+    const restantes = p.parcelas.filter(x=>!x.paga);
+    const saldoRestante = restantes.reduce((s,x)=>s+x.valor,0);
+    totalPendente += saldoRestante;
+    const hoje = new Date().toISOString().slice(0,10);
+    const atrasado = restantes.some(x=> x.vencimento < hoje);
+    let status = 'quitado', statusTxt = 'Quitado';
+    if(restantes.length>0){ status = atrasado ? 'atrasado' : 'pendente'; statusTxt = atrasado ? 'Atrasado' : 'Pendente'; }
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.onclick = ()=> abrirDetalhe(p.id);
+    card.innerHTML = `
+      <div class="card-top">
+        <div>
+          <div class="card-nome">${p.nome}</div>
+          ${p.telefone ? `<div class="card-tel">${p.telefone}</div>` : ''}
+          ${p.descricao ? `<div class="card-desc">${p.descricao}</div>` : ''}
+        </div>
+        <span class="badge ${status}">${statusTxt}</span>
+      </div>
+      <div class="card-info">
+        <div>Faltam <b>${restantes.length}</b> de ${p.parcelas.length} parcelas</div>
+        <div>Saldo <b>${moeda(saldoRestante)}</b></div>
+      </div>
+    `;
+    lista.appendChild(card);
+  });
+  document.getElementById('resumo-pendente').textContent = moeda(totalPendente);
+}
+
+function abrirTela(id){ document.getElementById(id).classList.add('aberta'); }
+function fecharTela(id){ document.getElementById(id).classList.remove('aberta'); renderLista(); }
+
+function abrirTelaNovo(){
+  document.getElementById('n-nome').value = '';
+  document.getElementById('n-cpf').value = '';
+  document.getElementById('n-telefone').value = '';
+  document.getElementById('n-descricao').value = '';
+  document.getElementById('n-valor').value = '';
+  document.getElementById('n-parcelas').value = 1;
+  document.getElementById('n-data').value = new Date().toISOString().slice(0,10);
+  abrirTela('tela-novo');
+}
+
+function salvarNovo(){
+  const nome = document.getElementById('n-nome').value.trim();
+  const cpf = document.getElementById('n-cpf').value.trim();
+  const telefone = document.getElementById('n-telefone').value.trim();
+  const descricao = document.getElementById('n-descricao').value.trim();
+  const valor = parseFloat(document.getElementById('n-valor').value);
+  const numParcelas = parseInt(document.getElementById('n-parcelas').value);
+  const data = document.getElementById('n-data').value;
+
+  if(!nome){ mostrarToast('Escreva o nome de quem deve.'); return; }
+  if(!valor || valor<=0){ mostrarToast('Escreva o valor total.'); return; }
+  if(!numParcelas || numParcelas<1){ mostrarToast('Escreva em quantas parcelas.'); return; }
+  if(!data){ mostrarToast('Escolha a data da primeira parcela.'); return; }
+
+  const parcelas = gerarParcelas(valor, numParcelas, data);
+  dados.push({
+    id: Date.now().toString(),
+    nome, cpf, telefone, descricao, valorTotal: valor,
+    parcelas, criadoEm: Date.now()
+  });
+  salvar();
+  fecharTela('tela-novo');
+}
+
+function abrirDetalhe(id){
+  pessoaAtualId = id;
+  renderDetalhe();
+  abrirTela('tela-detalhe');
+}
+
+function pessoaAtual(){ return dados.find(p=>p.id===pessoaAtualId); }
+
+function renderDetalhe(){
+  const p = pessoaAtual();
+  if(!p) return;
+  document.getElementById('d-nome').textContent = p.nome;
+  document.getElementById('d-cpf-linha').style.display = p.cpf ? 'flex' : 'none';
+  document.getElementById('d-cpf').textContent = p.cpf || '';
+  document.getElementById('d-desc-linha').style.display = p.descricao ? 'flex' : 'none';
+  document.getElementById('d-desc').textContent = p.descricao || '';
+  const pago = p.parcelas.filter(x=>x.paga).reduce((s,x)=>s+x.valor,0);
+  const falta = p.valorTotal - pago;
+  document.getElementById('d-total').textContent = moeda(p.valorTotal);
+  document.getElementById('d-pago').textContent = moeda(pago);
+  document.getElementById('d-falta').textContent = moeda(falta);
+
+  const hojeDetalhe = new Date().toISOString().slice(0,10);
+  const cont = document.getElementById('d-parcelas');
+  cont.innerHTML = '';
+  p.parcelas.forEach(parc=>{
+    const atrasada = !parc.paga && parc.vencimento < hojeDetalhe;
+    const div = document.createElement('div');
+    div.className = 'parcela' + (parc.paga ? ' paga' : '');
+    const botao = document.createElement(parc.paga ? 'span' : 'button');
+    if(parc.paga){
+      botao.className = 'selo-pago';
+      botao.textContent = `✓ Paga em ${dataBr(parc.dataPagamento)}`;
+    } else {
+      botao.className = 'btn-pagar';
+      botao.textContent = 'Marcar paga';
+      botao.addEventListener('click', ()=> marcarPaga(parc.numero));
+    }
+    div.innerHTML = `
+      <div class="parcela-info">
+        <b>Parcela ${parc.numero} de ${p.parcelas.length}</b>
+        <div>${moeda(parc.valor)} · vence ${dataBr(parc.vencimento)} ${atrasada ? '<span class="tag-atrasado">· Atrasado</span>' : ''}</div>
+      </div>
+    `;
+    div.appendChild(botao);
+    cont.appendChild(div);
+  });
+}
+
+function marcarPaga(numero){
+  const p = pessoaAtual();
+  const parc = p.parcelas.find(x=>x.numero===numero);
+  perguntarConfirmacao(`Confirmar que ${p.nome} pagou a parcela ${numero} de ${moeda(parc.valor)}?`, (ok)=>{
+    if(!ok) return;
+    parc.paga = true;
+    parc.dataPagamento = new Date().toISOString().slice(0,10);
+    salvar();
+    renderDetalhe();
+
+    const restantes = p.parcelas.filter(x=>!x.paga).length;
+    reciboAtual = { pessoa: p.nome, descricao: p.descricao, parcela: parc, totalParcelas: p.parcelas.length, restantes };
+    mostrarRecibo();
+  });
+}
+
+function mostrarRecibo(){
+  const r = reciboAtual;
+  document.getElementById('r-data-emissao').textContent = 'Emitido em ' + dataBr(new Date().toISOString().slice(0,10));
+  document.getElementById('r-nome').textContent = r.pessoa;
+  document.getElementById('r-desc-linha').style.display = r.descricao ? 'flex' : 'none';
+  document.getElementById('r-desc').textContent = r.descricao || '';
+  document.getElementById('r-parcela').textContent = `Parcela ${r.parcela.numero} de ${r.totalParcelas}`;
+  document.getElementById('r-data').textContent = dataBr(r.parcela.dataPagamento);
+  document.getElementById('r-valor').textContent = moeda(r.parcela.valor);
+  document.getElementById('r-restantes').textContent = r.restantes === 0 ? 'Nenhuma, quitado!' : r.restantes;
+  document.getElementById('recibo-overlay').classList.add('aberto');
+}
+function fecharRecibo(){ document.getElementById('recibo-overlay').classList.remove('aberto'); }
+function imprimirRecibo(){ window.print(); }
+function compartilharRecibo(){
+  const r = reciboAtual;
+  let texto = `RECIBO DE PAGAMENTO\nRecebi de: ${r.pessoa}\n`;
+  if(r.descricao) texto += `Produto: ${r.descricao}\n`;
+  texto += `Referente a: Parcela ${r.parcela.numero} de ${r.totalParcelas}\nData: ${dataBr(r.parcela.dataPagamento)}\nValor pago: ${moeda(r.parcela.valor)}\nParcelas restantes: ${r.restantes === 0 ? 'nenhuma, quitado!' : r.restantes}`;
+  compartilhar('Recibo de pagamento', texto);
+}
+
+function abrirPromissoriaCompleta(){
+  const p = pessoaAtual();
+
+  document.getElementById('p-nome').textContent = p.nome;
+  document.getElementById('p-cpf-linha').style.display = p.cpf ? 'flex' : 'none';
+  document.getElementById('p-cpf').textContent = p.cpf || '';
+  document.getElementById('p-tel-linha').style.display = p.telefone ? 'flex' : 'none';
+  document.getElementById('p-tel').textContent = p.telefone || '';
+  document.getElementById('p-desc-secao').style.display = p.descricao ? 'block' : 'none';
+  document.getElementById('p-desc').textContent = p.descricao || '';
+  document.getElementById('p-total').textContent = moeda(p.valorTotal);
+  document.getElementById('p-qtd').textContent = p.parcelas.length;
+  document.getElementById('p-emitido').textContent = 'Documento emitido em ' + dataBr(new Date().toISOString().slice(0,10));
+
+  const tbody = document.getElementById('p-parcelas-tbody');
+  tbody.innerHTML = '';
+  const hojeDoc = new Date().toISOString().slice(0,10);
+  p.parcelas.forEach(parc=>{
+    const atrasada = !parc.paga && parc.vencimento < hojeDoc;
+    let statusHtml;
+    if(parc.paga){
+      statusHtml = `<span class="doc-status-paga">Paga ${dataBr(parc.dataPagamento)}</span>`;
+    } else if(atrasada){
+      statusHtml = `<span class="doc-status-atrasada">Atrasada</span>`;
+    } else {
+      statusHtml = `<span class="doc-status-aberta">Em aberto</span>`;
+    }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${parc.numero}</td>
+      <td>${moeda(parc.valor)}</td>
+      <td>${dataBr(parc.vencimento)}</td>
+      <td>${statusHtml}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  abrirTela('tela-promissoria');
+}
+function imprimirPromissoria(){ window.print(); }
+function compartilharPromissoria(){
+  const p = pessoaAtual();
+  let texto = `PROMISSÓRIA\nCredor: ${CREDOR}\n\nDevedor: ${p.nome}\n`;
+  if(p.cpf) texto += `CPF: ${p.cpf}\n`;
+  if(p.telefone) texto += `Telefone: ${p.telefone}\n`;
+  if(p.descricao) texto += `Produto: ${p.descricao}\n`;
+  texto += `\nValor total: ${moeda(p.valorTotal)}\nParcelas: ${p.parcelas.length}\n\n`;
+  const hojeTexto = new Date().toISOString().slice(0,10);
+  p.parcelas.forEach(parc=>{
+    let situacao = 'em aberto';
+    if(parc.paga) situacao = 'PAGA em '+dataBr(parc.dataPagamento);
+    else if(parc.vencimento < hojeTexto) situacao = 'ATRASADA';
+    texto += `Parcela ${parc.numero}: ${moeda(parc.valor)} — vence ${dataBr(parc.vencimento)} — ${situacao}\n`;
+  });
+  compartilhar('Promissória - '+p.nome, texto);
+}
+
+function excluirPessoa(){
+  const p = pessoaAtual();
+  perguntarConfirmacao(`Tem certeza que quer excluir todos os dados de ${p.nome}? Isso não pode ser desfeito.`, (ok)=>{
+    if(!ok) return;
+    dados = dados.filter(x=>x.id!==pessoaAtualId);
+    salvar();
+    fecharTela('tela-detalhe');
+  });
+}
+
+renderLista();
+</script>
+</body>
+</html>
